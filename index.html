@@ -64,7 +64,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v3.1</p>
+    <p class="version">SOUNDBOARD v3.2</p>
   </main>
 
   <script>
@@ -78,6 +78,44 @@
       { name: "Portal Radio", emoji: "📻", file: "14-still-alive-radio-mix (2).mp3", volumeMultiplier: 0.22 },
       { name: "Zesty Cow Moo", emoji: "🐄", file: "zesty-cow-moo.mp3", overlayCow: false, loop: true }
     ];
+
+
+    // Find the first genuinely audible moment in an audio file.
+    // This lets Part 1 skip any leading silence without needing to edit the MP3.
+    async function findFirstAudibleTime(file) {
+      try {
+        const response = await fetch(file);
+        if (!response.ok) return 0;
+        const data = await response.arrayBuffer();
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const context = new AudioContextClass();
+        const buffer = await context.decodeAudioData(data);
+        const sampleRate = buffer.sampleRate;
+        const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+        const windowSize = Math.floor(sampleRate * 0.05);
+        const threshold = 0.0008;
+
+        for (let start = 0; start < buffer.length; start += windowSize) {
+          const end = Math.min(start + windowSize, buffer.length);
+          let sum = 0;
+          let count = 0;
+          for (const channel of channels) {
+            for (let i = start; i < end; i++) {
+              sum += channel[i] * channel[i];
+              count++;
+            }
+          }
+          if (count && Math.sqrt(sum / count) > threshold) {
+            await context.close();
+            return Math.max(0, start / sampleRate - 0.03);
+          }
+        }
+        await context.close();
+      } catch (error) {
+        console.warn("Could not analyze the start of " + file, error);
+      }
+      return 0;
+    }
 
     const grid = document.getElementById("soundGrid");
     const volumeControl = document.getElementById("volume");
@@ -123,11 +161,22 @@
           active.delete(audio);
           alert("Couldn't play " + sound.file + ". Check that the audio file is in the repository.");
         }, { once: true });
-        audio.play().catch(() => {
+        const startPlayback = async () => {
+          if (sound.file === "Tocatt and fugue pt. 1.mp3") {
+            audio.currentTime = await findFirstAudibleTime(sound.file);
+          }
+          audio.play().catch(() => {
+            button.classList.remove("playing");
+            if (cowAudio) cowAudio.pause();
+            active.delete(audio);
+          });
+        };
+        startPlayback();
+        /* audio.play().catch(() => {
           button.classList.remove("playing");
           if (cowAudio) cowAudio.pause();
           active.delete(audio);
-        });
+        }); */
       });
 
       grid.appendChild(button);
