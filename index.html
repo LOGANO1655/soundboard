@@ -62,15 +62,13 @@
     </section>
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
-    <p class="hint">Sound buttons are ready. Audio files can be added in the sounds folder.</p>
+    <p class="hint">More sounds coming soon.</p>
   </main>
 
   <script>
-    // When your audio files are ready, place them in a folder named "sounds"
-    // and change the file names below if needed.
     const sounds = [
-      { name: "Sound 1", emoji: "🎵", file: "sounds/sound1.mp3" },
-      { name: "Sound 2", emoji: "😂", file: "sounds/sound2.mp3" },
+      { name: "Dun Dun DODODO", emoji: "🎹", file: "sounds/sound1.mp3" },
+      { name: "Toccata & Fugue", emoji: "⛪", file: "sounds/sound2.mp3" },
       { name: "Sound 3", emoji: "💥", file: "sounds/sound3.mp3" },
       { name: "Sound 4", emoji: "🚨", file: "sounds/sound4.mp3" },
       { name: "Sound 5", emoji: "👏", file: "sounds/sound5.mp3" },
@@ -81,7 +79,7 @@
     const volumeControl = document.getElementById("volume");
     const active = new Map();
 
-    sounds.forEach((sound, index) => {
+    sounds.forEach(sound => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "sound";
@@ -114,7 +112,7 @@
 
     volumeControl.addEventListener("input", () => {
       const volume = Number(volumeControl.value);
-      active.forEach(audio => { audio.volume = volume; });
+      active.forEach((button, audio) => { audio.volume = volume; });
     });
 
     document.getElementById("stopAll").addEventListener("click", () => {
