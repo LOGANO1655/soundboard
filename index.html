@@ -73,7 +73,7 @@
       { name: "Sound 4", emoji: "🚨", file: "sounds/sound4.mp3" },
       { name: "Sound 5", emoji: "👏", file: "sounds/sound5.mp3" },
       { name: "Sound 6", emoji: "🎺", file: "sounds/sound6.mp3" },
-      { name: "Portal Radio", emoji: "📻", file: "14-still-alive-radio-mix (2).mp3" },
+      { name: "Portal Radio", emoji: "📻", file: "14-still-alive-radio-mix (2).mp3", volumeMultiplier: 0.22 },
       { name: "Zesty Cow Moo", emoji: "🐄", file: "zesty-cow-moo.mp3", overlayCow: false }
     ];
 
@@ -92,18 +92,19 @@
       button.addEventListener("click", () => {
         const audio = new Audio(sound.file);
         const volume = Number(volumeControl.value);
-        audio.volume = volume;
+        const soundVolume = sound.volumeMultiplier ?? 1;
+        audio.volume = volume * soundVolume;
 
         // Quietly layer the cow moo underneath every sound except its own button.
         let cowAudio = null;
         if (sound.overlayCow !== false) {
           cowAudio = new Audio("zesty-cow-moo.mp3");
-          cowAudio.volume = volume * 0.025;
+          cowAudio.volume = volume * 0.002;
           cowAudio.play().catch(() => {});
         }
 
         button.classList.add("playing");
-        active.set(audio, { button, cowAudio });
+        active.set(audio, { button, cowAudio, soundVolume });
         audio.addEventListener("ended", () => {
           button.classList.remove("playing");
           if (cowAudio) {
@@ -130,9 +131,9 @@
 
     volumeControl.addEventListener("input", () => {
       const volume = Number(volumeControl.value);
-      active.forEach(({ cowAudio }, audio) => {
-        audio.volume = volume;
-        if (cowAudio) cowAudio.volume = volume * 0.025;
+      active.forEach(({ cowAudio, soundVolume }, audio) => {
+        audio.volume = volume * soundVolume;
+        if (cowAudio) cowAudio.volume = volume * 0.002;
       });
     });
 
