@@ -64,7 +64,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v3.0</p>
+    <p class="version">SOUNDBOARD v3.1</p>
   </main>
 
   <script>
@@ -76,7 +76,7 @@
       { name: "Sound 5", emoji: "👏", file: "sounds/sound5.mp3" },
       { name: "Sound 6", emoji: "🎺", file: "sounds/sound6.mp3" },
       { name: "Portal Radio", emoji: "📻", file: "14-still-alive-radio-mix (2).mp3", volumeMultiplier: 0.22 },
-      { name: "Zesty Cow Moo", emoji: "🐄", file: "zesty-cow-moo.mp3", overlayCow: false }
+      { name: "Zesty Cow Moo", emoji: "🐄", file: "zesty-cow-moo.mp3", overlayCow: false, loop: true }
     ];
 
     const grid = document.getElementById("soundGrid");
@@ -93,6 +93,7 @@
 
       button.addEventListener("click", () => {
         const audio = new Audio(sound.file);
+        audio.loop = sound.loop ?? false;
         const volume = Number(volumeControl.value);
         const soundVolume = sound.volumeMultiplier ?? 1;
         audio.volume = volume * soundVolume;
@@ -101,6 +102,7 @@
         let cowAudio = null;
         if (sound.overlayCow !== false) {
           cowAudio = new Audio("zesty-cow-moo.mp3");
+          cowAudio.loop = true;
           cowAudio.volume = volume * 0.002;
           cowAudio.play().catch(() => {});
         }
