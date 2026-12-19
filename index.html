@@ -64,7 +64,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v3.3</p>
+    <p class="version">SOUNDBOARD v3.4</p>
   </main>
 
   <script>
@@ -75,8 +75,7 @@
       { name: "Sound 4", emoji: "🚨", file: "sounds/sound4.mp3" },
       { name: "Sound 5", emoji: "👏", file: "sounds/sound5.mp3" },
       { name: "Sound 6", emoji: "🎺", file: "sounds/sound6.mp3" },
-      { name: "Portal Radio", emoji: "📻", file: "14-still-alive-radio-mix (2).mp3", volumeMultiplier: 0.22 },
-      { name: "Zesty Cow Moo", emoji: "🐄", file: "zesty-cow-moo.mp3", overlayCow: false, loop: true }
+      { name: "Portal Radio", emoji: "📻", file: "14-still-alive-radio-mix (2).mp3", volumeMultiplier: 0.22 }
     ];
 
 
@@ -135,29 +134,14 @@
         const volume = Number(volumeControl.value);
         const soundVolume = sound.volumeMultiplier ?? 1;
         audio.volume = volume * soundVolume;
-
-        // Quietly layer the cow moo underneath every sound except its own button.
-        let cowAudio = null;
-        if (sound.overlayCow !== false) {
-          cowAudio = new Audio("zesty-cow-moo.mp3");
-          cowAudio.loop = true;
-          cowAudio.volume = volume * 0.002;
-          cowAudio.play().catch(() => {});
-        }
-
         button.classList.add("playing");
-        active.set(audio, { button, cowAudio, soundVolume });
+        active.set(audio, { button, soundVolume });
         audio.addEventListener("ended", () => {
           button.classList.remove("playing");
-          if (cowAudio) {
-            cowAudio.pause();
-            cowAudio.currentTime = 0;
-          }
           active.delete(audio);
         });
         audio.addEventListener("error", () => {
           button.classList.remove("playing");
-          if (cowAudio) cowAudio.pause();
           active.delete(audio);
           alert("Couldn't play " + sound.file + ". Check that the audio file is in the repository.");
         }, { once: true });
@@ -177,14 +161,12 @@
           }
           audio.play().catch(() => {
             button.classList.remove("playing");
-            if (cowAudio) cowAudio.pause();
             active.delete(audio);
           });
         };
         startPlayback();
         /* audio.play().catch(() => {
           button.classList.remove("playing");
-          if (cowAudio) cowAudio.pause();
           active.delete(audio);
         }); */
       });
@@ -194,20 +176,15 @@
 
     volumeControl.addEventListener("input", () => {
       const volume = Number(volumeControl.value);
-      active.forEach(({ cowAudio, soundVolume }, audio) => {
+      active.forEach(({ soundVolume }, audio) => {
         audio.volume = volume * soundVolume;
-        if (cowAudio) cowAudio.volume = volume * 0.002;
       });
     });
 
     document.getElementById("stopAll").addEventListener("click", () => {
-      active.forEach(({ button, cowAudio }, audio) => {
+      active.forEach(({ button }, audio) => {
         audio.pause();
         audio.currentTime = 0;
-        if (cowAudio) {
-          cowAudio.pause();
-          cowAudio.currentTime = 0;
-        }
         button.classList.remove("playing");
       });
       active.clear();
