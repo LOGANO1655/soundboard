@@ -64,7 +64,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v3.2</p>
+    <p class="version">SOUNDBOARD v3.3</p>
   </main>
 
   <script>
@@ -163,7 +163,17 @@
         }, { once: true });
         const startPlayback = async () => {
           if (sound.file === "Tocatt and fugue pt. 1.mp3") {
-            audio.currentTime = await findFirstAudibleTime(sound.file);
+            // Wait until the browser knows the track duration before seeking.
+            if (audio.readyState < 1) {
+              await new Promise((resolve) => {
+                audio.addEventListener("loadedmetadata", resolve, { once: true });
+                audio.addEventListener("error", resolve, { once: true });
+              });
+            }
+            const skipTo = await findFirstAudibleTime(sound.file);
+            if (Number.isFinite(skipTo) && skipTo > 0 && skipTo < audio.duration) {
+              audio.currentTime = skipTo;
+            }
           }
           audio.play().catch(() => {
             button.classList.remove("playing");
