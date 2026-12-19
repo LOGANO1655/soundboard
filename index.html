@@ -67,8 +67,8 @@
 
   <script>
     const sounds = [
-      { name: "Dun Dun DODODO", emoji: "🎹", file: "sounds/sound1.mp3" },
-      { name: "Toccata & Fugue", emoji: "⛪", file: "sounds/sound2.mp3" },
+      { name: "Toccata & Fugue — Part 1", emoji: "🎹", file: "Tocatt and fugue pt. 1.mp3" },
+      { name: "Toccata & Fugue — Part 2", emoji: "⛪", file: "Toccata and Fugue in D Minor, BWV 565 (1).mp3" },
       { name: "Sound 3", emoji: "💥", file: "sounds/sound3.mp3" },
       { name: "Sound 4", emoji: "🚨", file: "sounds/sound4.mp3" },
       { name: "Sound 5", emoji: "👏", file: "sounds/sound5.mp3" },
@@ -99,7 +99,7 @@
         audio.addEventListener("error", () => {
           button.classList.remove("playing");
           active.delete(audio);
-          alert("Couldn't play " + sound.file + ". Add the audio file to the sounds folder.");
+          alert("Couldn't play " + sound.file + ". Check that the audio file is in the repository.");
         }, { once: true });
         audio.play().catch(() => {
           button.classList.remove("playing");
