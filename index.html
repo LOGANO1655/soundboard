@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Soundboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 36px 18px;
+      font-family: Arial, Helvetica, sans-serif; color: #f9fafb;
+      background: radial-gradient(circle at top, #26334d 0, #111827 48%, #080d17 100%);
+    }
+    main { width: min(900px, 100%); margin: 0 auto; }
+    header { text-align: center; margin-bottom: 30px; }
+    h1 { margin: 0 0 10px; font-size: clamp(2.2rem, 7vw, 3.5rem); }
+    header p { color: #aab6ca; margin: 0; }
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; padding: 16px 18px; margin-bottom: 22px;
+      background: #182235; border: 1px solid #334155; border-radius: 16px;
+    }
+    .volume { display: flex; align-items: center; gap: 12px; color: #dbeafe; }
+    input[type="range"] { accent-color: #60a5fa; width: 140px; }
+    button {
+      font: inherit; color: #fff; cursor: pointer; border: 0;
+      transition: transform .12s ease, filter .12s ease;
+    }
+    button:hover { filter: brightness(1.12); transform: translateY(-2px); }
+    button:active { transform: translateY(0); }
+    .stop {
+      background: #dc3545; border-radius: 10px; padding: 11px 16px;
+      font-weight: 700;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 15px;
+    }
+    .sound {
+      min-height: 145px; padding: 18px 12px; border-radius: 16px;
+      background: linear-gradient(145deg, #26364f, #182235);
+      border: 1px solid #3b4b65; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+    }
+    .sound .emoji { font-size: 2.5rem; }
+    .sound .name { font-size: 1rem; font-weight: 700; }
+    .sound.playing { border-color: #60a5fa; box-shadow: 0 0 0 2px #60a5fa33; }
+    .hint { color: #8290a6; text-align: center; font-size: .85rem; margin-top: 26px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>🔊 Soundboard</h1>
+      <p>Pick a sound and play it.</p>
+    </header>
+
+    <section class="toolbar" aria-label="Sound controls">
+      <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.75"></label>
+      <button class="stop" id="stopAll" type="button">■ STOP ALL</button>
+    </section>
+
+    <section class="grid" id="soundGrid" aria-label="Sounds"></section>
+    <p class="hint">Sound buttons are ready. Audio files can be added in the sounds folder.</p>
+  </main>
+
+  <script>
+    // When your audio files are ready, place them in a folder named "sounds"
+    // and change the file names below if needed.
+    const sounds = [
+      { name: "Sound 1", emoji: "🎵", file: "sounds/sound1.mp3" },
+      { name: "Sound 2", emoji: "😂", file: "sounds/sound2.mp3" },
+      { name: "Sound 3", emoji: "💥", file: "sounds/sound3.mp3" },
+      { name: "Sound 4", emoji: "🚨", file: "sounds/sound4.mp3" },
+      { name: "Sound 5", emoji: "👏", file: "sounds/sound5.mp3" },
+      { name: "Sound 6", emoji: "🎺", file: "sounds/sound6.mp3" }
+    ];
+
+    const grid = document.getElementById("soundGrid");
+    const volumeControl = document.getElementById("volume");
+    const active = new Map();
+
+    sounds.forEach((sound, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "sound";
+      button.innerHTML = '<span class="emoji"></span><span class="name"></span>';
+      button.querySelector(".emoji").textContent = sound.emoji;
+      button.querySelector(".name").textContent = sound.name;
+
+      button.addEventListener("click", () => {
+        const audio = new Audio(sound.file);
+        audio.volume = Number(volumeControl.value);
+        button.classList.add("playing");
+        active.set(audio, button);
+        audio.addEventListener("ended", () => {
+          button.classList.remove("playing");
+          active.delete(audio);
+        });
+        audio.addEventListener("error", () => {
+          button.classList.remove("playing");
+          active.delete(audio);
+          alert("Couldn't play " + sound.file + ". Add the audio file to the sounds folder.");
+        }, { once: true });
+        audio.play().catch(() => {
+          button.classList.remove("playing");
+          active.delete(audio);
+        });
+      });
+
+      grid.appendChild(button);
+    });
+
+    volumeControl.addEventListener("input", () => {
+      const volume = Number(volumeControl.value);
+      active.forEach(audio => { audio.volume = volume; });
+    });
+
+    document.getElementById("stopAll").addEventListener("click", () => {
+      active.forEach((button, audio) => {
+        audio.pause();
+        audio.currentTime = 0;
+        button.classList.remove("playing");
+      });
+      active.clear();
+    });
+  </script>
+</body>
+</html>
