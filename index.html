@@ -74,7 +74,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v3.9</p>
+    <p class="version">SOUNDBOARD v4.0</p>
   </main>
 
   <script>
@@ -85,7 +85,7 @@
       { name: "Emotional Damage", emoji: "😭", file: "Emotional Damage Meme - QuickSounds.com.mp3" },
       { name: "Bruh", emoji: "💀", file: "freesound_community-bruh-sound-effect-2-37927.mp3" },
       { name: "Sus Meme", emoji: "ඞ", file: "shelvis_makes_games-sus-meme-sound-181271.mp3" },
-      { name: "Mega Hamster", emoji: "🐹", file: "mega_hamster_audio.mp3", speedUpOnLoop: false },
+      { name: "Car", emoji: "🚗", file: "mega_hamster_extracted_audio.mp3", speedUpOnLoop: false },
       { name: "Portal Radio", emoji: "📻", file: "14-still-alive-radio-mix (2).mp3", volumeMultiplier: 0.22 }
     ];
 
@@ -152,12 +152,12 @@
       button.querySelector(".name").textContent = sound.name;
 
       button.addEventListener("click", () => {
-        // Keep Portal Radio and Mega Hamster from overlapping each other.
-        if (sound.name === "Mega Hamster" || sound.name === "Portal Radio") {
+        // Keep Portal Radio and Car from overlapping each other.
+        if (sound.name === "Car" || sound.name === "Portal Radio") {
           active.forEach(({ button: otherButton, audio: otherAudio, sound: otherSound }, otherKey) => {
             const isConflictingPair =
-              (sound.name === "Mega Hamster" && otherSound?.name === "Portal Radio") ||
-              (sound.name === "Portal Radio" && otherSound?.name === "Mega Hamster");
+              (sound.name === "Car" && otherSound?.name === "Portal Radio") ||
+              (sound.name === "Portal Radio" && otherSound?.name === "Car");
             if (isConflictingPair) {
               otherAudio.pause();
               otherAudio.currentTime = 0;
@@ -171,12 +171,12 @@
         audio.loop = loopEnabled || (sound.loop ?? false);
         audio.playbackRate = 1;
         let lastTime = 0;
-        // Each completed loop gets a little faster, except the car sound (Mega Hamster).
+        // Each completed loop gets a little faster, except the car sound (Car).
         audio.addEventListener("timeupdate", () => {
           if (loopEnabled && sound.speedUpOnLoop !== false &&
               audio.duration && lastTime > audio.duration * 0.75 &&
               audio.currentTime < audio.duration * 0.25) {
-            audio.playbackRate = Math.min(3, audio.playbackRate + 0.15);
+            audio.playbackRate = Math.min(100, audio.playbackRate * 1.5);
           }
           lastTime = audio.currentTime;
         });
