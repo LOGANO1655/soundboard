@@ -74,7 +74,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v4.0</p>
+    <p class="version">SOUNDBOARD v4.1</p>
   </main>
 
   <script>
@@ -138,7 +138,8 @@
       loopToggle.textContent = loopEnabled ? "↻ LOOP: ON" : "↻ LOOP: OFF";
       loopToggle.setAttribute("aria-pressed", String(loopEnabled));
       active.forEach(({ audio }) => {
-        audio.loop = loopEnabled;
+        // Looping is handled by the ended event so each repeat can speed up.
+        audio.loop = false;
         if (!loopEnabled) audio.playbackRate = 1;
       });
     });
@@ -168,26 +169,30 @@
         }
 
         const audio = new Audio(sound.file);
-        audio.loop = loopEnabled || (sound.loop ?? false);
+        // Manual looping lets the speed increase after every complete play.
+        audio.loop = false;
         audio.playbackRate = 1;
-        let lastTime = 0;
-        // Each completed loop gets a little faster, except the car sound (Car).
-        audio.addEventListener("timeupdate", () => {
-          if (loopEnabled && sound.speedUpOnLoop !== false &&
-              audio.duration && lastTime > audio.duration * 0.75 &&
-              audio.currentTime < audio.duration * 0.25) {
-            audio.playbackRate = Math.min(100, audio.playbackRate * 1.5);
-          }
-          lastTime = audio.currentTime;
-        });
         const volume = Number(volumeControl.value);
         const soundVolume = sound.volumeMultiplier ?? 1;
         audio.volume = volume * soundVolume;
         button.classList.add("playing");
         active.set(audio, { button, soundVolume, audio, sound });
         audio.addEventListener("ended", () => {
-          button.classList.remove("playing");
-          active.delete(audio);
+          if (loopEnabled || sound.loop) {
+            // Double the speed after every loop, up to 100x.
+            // The Car sound keeps its normal 1x speed.
+            if (sound.speedUpOnLoop !== false) {
+              audio.playbackRate = Math.min(100, audio.playbackRate * 2);
+            }
+            audio.currentTime = 0;
+            audio.play().catch(() => {
+              button.classList.remove("playing");
+              active.delete(audio);
+            });
+          } else {
+            button.classList.remove("playing");
+            active.delete(audio);
+          }
         });
         audio.addEventListener("error", () => {
           button.classList.remove("playing");
