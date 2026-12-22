@@ -39,6 +39,25 @@ button{font:inherit;color:#fff;cursor:pointer;border:0;transition:transform .18s
 .hint{color:#71829e;text-align:center;font-size:.82rem;margin-top:25px}.version{color:#71829e;text-align:center;font-size:.7rem;margin:21px 2px 0;letter-spacing:.18em;font-weight:900}
 @keyframes pulse{50%{opacity:.45;box-shadow:0 0 4px #67e8f9}}@keyframes wave{from{height:3px}to{height:14px}}@keyframes shine{to{transform:translateX(100%)}}
 @media(max-width:600px){body{padding:28px 13px 22px}.toolbar{align-items:stretch}.volume{justify-content:space-between}.volume input{flex:1}.control-group{display:grid;grid-template-columns:1fr 1fr}.auto-controls{grid-column:1/-1;justify-content:center;padding:4px 0}.stop{grid-column:1/-1}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sound{min-height:0;aspect-ratio:1 / 1;padding:12px 8px}.sound .emoji{width:57px;height:57px;font-size:2rem}.sound .name{font-size:.8rem}}
+/* 4D illusion layer: perspective, depth, motion and time-reactive ambience */
+body{perspective:1200px;perspective-origin:50% 35%;background-attachment:fixed}
+body:after{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg at 50% 50%,transparent 0 20%,rgba(34,211,238,.07) 24%,transparent 29% 55%,rgba(139,92,246,.08) 60%,transparent 66%);filter:blur(35px);animation:dimensionSpin 32s linear infinite}
+main{transform-style:preserve-3d;transition:transform .18s ease-out;will-change:transform}
+header,.toolbar,.section-heading,.grid,.hint,.version{transform-style:preserve-3d}
+header{transform:translateZ(35px)}
+.toolbar{transform:translateZ(24px);box-shadow:0 28px 70px rgba(0,0,0,.32),0 0 38px rgba(34,211,238,.05)}
+.sound{transform:translateZ(0);transform-style:preserve-3d;transition:transform .22s ease,border-color .18s ease,filter .18s ease,box-shadow .18s ease}
+.sound .emoji{transform:translateZ(24px);transition:transform .22s ease,box-shadow .22s ease}
+.sound .name{transform:translateZ(14px)}
+.sound-wave{transform:translateZ(18px)}
+.sound:hover{transform:translateY(-7px) translateZ(22px) rotateX(3deg) rotateY(-3deg)}
+.sound:hover .emoji{transform:translateZ(42px) rotateZ(-5deg);box-shadow:0 12px 30px rgba(34,211,238,.22)}
+.sound.playing{transform:translateZ(15px);animation:dimensionPulse 1.8s ease-in-out infinite}
+.eyebrow{box-shadow:0 0 28px rgba(34,211,238,.15),inset 0 0 18px rgba(34,211,238,.05)}
+h1 span{filter:drop-shadow(0 0 18px rgba(103,232,249,.16))}
+@keyframes dimensionSpin{to{transform:rotate(360deg)}}
+@keyframes dimensionPulse{50%{box-shadow:0 0 0 1px rgba(103,232,249,.7),0 0 48px rgba(34,211,238,.3),0 18px 45px rgba(0,0,0,.3)}}
+@media(max-width:600px){main{transform:none!important}.sound:hover{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   </style>
 </head>
@@ -64,10 +83,28 @@ button{font:inherit;color:#fff;cursor:pointer;border:0;transition:transform .18s
     <div class="section-heading"><strong>🎛 Sound library</strong><span>SELECT A SOUND TO LAUNCH</span></div>
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v5.0</p>
+    <p class="version">SOUNDBOARD v5.1 • 4D MODE</p>
   </main>
 
   <script>
+    // Mouse movement creates a subtle 3D perspective shift across the whole interface.
+    const page = document.querySelector("main");
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    if (finePointer.matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let moveFrame = null;
+      document.addEventListener("pointermove", event => {
+        if (moveFrame) cancelAnimationFrame(moveFrame);
+        moveFrame = requestAnimationFrame(() => {
+          const x = (event.clientX / window.innerWidth - 0.5);
+          const y = (event.clientY / window.innerHeight - 0.5);
+          page.style.transform = `rotateY(${x * 2.2}deg) rotateX(${-y * 1.8}deg)`;
+        });
+      }, { passive: true });
+      document.addEventListener("pointerleave", () => {
+        page.style.transform = "rotateY(0deg) rotateX(0deg)";
+      });
+    }
+
     const sounds = [
       { name: "Toccata & Fugue — Part 1", emoji: "🎹", file: "Tocatt and fugue pt. 1.mp3" },
       { name: "Toccata & Fugue — Part 2", emoji: "⛪", file: "Toccata and Fugue in D Minor, BWV 565 (1).mp3" },
