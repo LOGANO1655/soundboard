@@ -34,7 +34,7 @@ button{font:inherit;color:#fff;cursor:pointer;border:0;transition:transform .18s
 .sound .name{max-width:100%;font-size:.92rem;font-weight:850;line-height:1.35;text-align:center}
 .sound.playing{border-color:#67e8f9;box-shadow:0 0 0 1px rgba(103,232,249,.55),0 0 34px rgba(34,211,238,.2);background:linear-gradient(145deg,rgba(30,75,100,.98),rgba(20,35,62,.98))}
 .sound.playing .emoji{border-color:rgba(103,232,249,.6);box-shadow:0 0 24px rgba(103,232,249,.2)}
-.sound-wave{height:20px;width:70px;display:flex;align-items:center;justify-content:center;gap:4px;opacity:.4}.sound-wave i{display:block;width:4px;height:3px;min-height:3px;border-radius:4px;background:linear-gradient(#67e8f9,#a78bfa);transition:height 55ms linear}
+.sound-wave{height:42px;width:116px;display:flex;align-items:center;justify-content:center;gap:5px;opacity:.48;overflow:visible}.sound-wave i{display:block;width:6px;height:4px;min-height:4px;border-radius:999px;background:linear-gradient(180deg,#a5f3fc 0%,#22d3ee 48%,#8b5cf6 100%);box-shadow:0 0 7px rgba(34,211,238,.25);transition:height 45ms linear,opacity 45ms linear;will-change:height}
 .sound.playing .sound-wave{opacity:1}
 .hint{color:#71829e;text-align:center;font-size:.82rem;margin-top:25px}.version{color:#71829e;text-align:center;font-size:.7rem;margin:21px 2px 0;letter-spacing:.18em;font-weight:900}
 @keyframes pulse{50%{opacity:.45;box-shadow:0 0 4px #67e8f9}}@keyframes wave{from{height:3px}to{height:14px}}@keyframes shine{to{transform:translateX(100%)}}
@@ -64,7 +64,7 @@ button{font:inherit;color:#fff;cursor:pointer;border:0;transition:transform .18s
     <div class="section-heading"><strong>🎛 Sound library</strong><span>SELECT A SOUND TO LAUNCH</span></div>
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v4.9</p>
+    <p class="version">SOUNDBOARD v5.0</p>
   </main>
 
   <script>
@@ -130,8 +130,10 @@ button{font:inherit;color:#fff;cursor:pointer;border:0;transition:transform .18s
         if (!audioContext) audioContext = new AudioContextClass();
         if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
         const analyser = audioContext.createAnalyser();
-        analyser.fftSize = 128;
-        analyser.smoothingTimeConstant = 0.72;
+        analyser.fftSize = 256;
+        analyser.minDecibels = -90;
+        analyser.maxDecibels = -28;
+        analyser.smoothingTimeConstant = 0.32;
         const source = audioContext.createMediaElementSource(audio);
         source.connect(analyser);
         analyser.connect(audioContext.destination);
@@ -148,8 +150,16 @@ button{font:inherit;color:#fff;cursor:pointer;border:0;transition:transform .18s
         if (!meter) return;
         meter.analyser.getByteFrequencyData(meter.data);
         bars.forEach((bar, index) => {
-          const bin = Math.min(meter.data.length - 1, Math.floor((index + 1) * meter.data.length / (bars.length + 1)));
-          bar.style.height = (3 + (meter.data[bin] / 255) * 17) + "px";
+          const start = Math.max(1, Math.floor(index * meter.data.length / (bars.length + 1)));
+          const end = Math.max(start + 1, Math.floor((index + 1) * meter.data.length / (bars.length + 1)));
+          let peak = 0;
+          for (let bin = start; bin < end; bin++) peak = Math.max(peak, meter.data[bin]);
+          // Boost quieter frequencies and use a curved response so the bars react visibly.
+          const level = Math.max(0, (peak - 10) / 245);
+          const responsiveLevel = Math.pow(level, 0.62);
+          bar.style.height = (4 + responsiveLevel * 34) + "px";
+          bar.style.opacity = String(0.55 + responsiveLevel * 0.45);
+          bar.style.filter = responsiveLevel > 0.45 ? "drop-shadow(0 0 5px rgba(103,232,249,.85))" : "none";
         });
       });
       if (active.size) meterFrame = requestAnimationFrame(updateLiveMeters);
@@ -264,7 +274,7 @@ button{font:inherit;color:#fff;cursor:pointer;border:0;transition:transform .18s
       const button = document.createElement("button");
       button.type = "button";
       button.className = "sound";
-      button.innerHTML = '<span class="emoji"></span><span class="name"></span><span class="sound-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+      button.innerHTML = '<span class="emoji"></span><span class="name"></span><span class="sound-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
       button.querySelector(".emoji").textContent = sound.emoji;
       button.querySelector(".name").textContent = sound.name;
 
