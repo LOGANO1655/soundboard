@@ -33,6 +33,13 @@
       background: #dc3545; border-radius: 10px; padding: 11px 16px;
       font-weight: 700;
     }
+    .loop-toggle {
+      background: #334155; border: 1px solid #64748b; border-radius: 10px;
+      padding: 11px 16px; font-weight: 700;
+    }
+    .loop-toggle[aria-pressed="true"] {
+      background: #166534; border-color: #4ade80;
+    }
     .grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 15px;
@@ -59,12 +66,15 @@
 
     <section class="toolbar" aria-label="Sound controls">
       <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.75"></label>
-      <button class="stop" id="stopAll" type="button">■ STOP ALL</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="loop-toggle" id="loopToggle" type="button" aria-pressed="false">↻ LOOP: OFF</button>
+        <button class="stop" id="stopAll" type="button">■ STOP ALL</button>
+      </div>
     </section>
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v3.5</p>
+    <p class="version">SOUNDBOARD v3.6</p>
   </main>
 
   <script>
@@ -119,6 +129,15 @@
     const grid = document.getElementById("soundGrid");
     const volumeControl = document.getElementById("volume");
     const active = new Map();
+    let loopEnabled = false;
+
+    const loopToggle = document.getElementById("loopToggle");
+    loopToggle.addEventListener("click", () => {
+      loopEnabled = !loopEnabled;
+      loopToggle.textContent = loopEnabled ? "↻ LOOP: ON" : "↻ LOOP: OFF";
+      loopToggle.setAttribute("aria-pressed", String(loopEnabled));
+      active.forEach(({ audio }) => { audio.loop = loopEnabled; });
+    });
 
     sounds.forEach(sound => {
       const button = document.createElement("button");
@@ -130,12 +149,12 @@
 
       button.addEventListener("click", () => {
         const audio = new Audio(sound.file);
-        audio.loop = sound.loop ?? false;
+        audio.loop = loopEnabled || (sound.loop ?? false);
         const volume = Number(volumeControl.value);
         const soundVolume = sound.volumeMultiplier ?? 1;
         audio.volume = volume * soundVolume;
         button.classList.add("playing");
-        active.set(audio, { button, soundVolume });
+        active.set(audio, { button, soundVolume, audio });
         audio.addEventListener("ended", () => {
           button.classList.remove("playing");
           active.delete(audio);
