@@ -79,7 +79,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v4.4</p>
+    <p class="version">SOUNDBOARD v4.5</p>
   </main>
 
   <script>
@@ -192,14 +192,22 @@
 
     function stopAutoForButton(button) {
       const entry = autoTimers.get(button);
-      if (entry) clearInterval(entry.timer);
+      if (entry) {
+        clearInterval(entry.interval);
+        clearTimeout(entry.timeout);
+      }
       autoTimers.delete(button);
     }
 
     function startAutoForSound(sound, button) {
       stopAutoForButton(button);
-      const timer = setInterval(() => playSound(sound, button), 1000 / Number(autoRate.value));
-      autoTimers.set(button, { timer, sound });
+      const interval = setInterval(() => playSound(sound, button), 1000 / Number(autoRate.value));
+      // Make this a short 2-second burst, then let the layered copies finish naturally.
+      const timeout = setTimeout(() => {
+        clearInterval(interval);
+        autoTimers.delete(button);
+      }, 2000);
+      autoTimers.set(button, { interval, timeout, sound });
     }
 
     autoToggle.addEventListener("click", () => {
