@@ -74,7 +74,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v4.1</p>
+    <p class="version">SOUNDBOARD v4.2</p>
   </main>
 
   <script>
@@ -153,21 +153,6 @@
       button.querySelector(".name").textContent = sound.name;
 
       button.addEventListener("click", () => {
-        // Keep Portal Radio and Car from overlapping each other.
-        if (sound.name === "Car" || sound.name === "Portal Radio") {
-          active.forEach(({ button: otherButton, audio: otherAudio, sound: otherSound }, otherKey) => {
-            const isConflictingPair =
-              (sound.name === "Car" && otherSound?.name === "Portal Radio") ||
-              (sound.name === "Portal Radio" && otherSound?.name === "Car");
-            if (isConflictingPair) {
-              otherAudio.pause();
-              otherAudio.currentTime = 0;
-              otherButton.classList.remove("playing");
-              active.delete(otherKey);
-            }
-          });
-        }
-
         const audio = new Audio(sound.file);
         // Manual looping lets the speed increase after every complete play.
         audio.loop = false;
