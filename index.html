@@ -74,7 +74,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v3.8</p>
+    <p class="version">SOUNDBOARD v3.9</p>
   </main>
 
   <script>
@@ -85,7 +85,7 @@
       { name: "Emotional Damage", emoji: "😭", file: "Emotional Damage Meme - QuickSounds.com.mp3" },
       { name: "Bruh", emoji: "💀", file: "freesound_community-bruh-sound-effect-2-37927.mp3" },
       { name: "Sus Meme", emoji: "ඞ", file: "shelvis_makes_games-sus-meme-sound-181271.mp3" },
-      { name: "Mega Hamster", emoji: "🐹", file: "mega_hamster_audio.mp3" },
+      { name: "Mega Hamster", emoji: "🐹", file: "mega_hamster_audio.mp3", speedUpOnLoop: false },
       { name: "Portal Radio", emoji: "📻", file: "14-still-alive-radio-mix (2).mp3", volumeMultiplier: 0.22 }
     ];
 
@@ -137,7 +137,10 @@
       loopEnabled = !loopEnabled;
       loopToggle.textContent = loopEnabled ? "↻ LOOP: ON" : "↻ LOOP: OFF";
       loopToggle.setAttribute("aria-pressed", String(loopEnabled));
-      active.forEach(({ audio }) => { audio.loop = loopEnabled; });
+      active.forEach(({ audio }) => {
+        audio.loop = loopEnabled;
+        if (!loopEnabled) audio.playbackRate = 1;
+      });
     });
 
     sounds.forEach(sound => {
@@ -166,6 +169,17 @@
 
         const audio = new Audio(sound.file);
         audio.loop = loopEnabled || (sound.loop ?? false);
+        audio.playbackRate = 1;
+        let lastTime = 0;
+        // Each completed loop gets a little faster, except the car sound (Mega Hamster).
+        audio.addEventListener("timeupdate", () => {
+          if (loopEnabled && sound.speedUpOnLoop !== false &&
+              audio.duration && lastTime > audio.duration * 0.75 &&
+              audio.currentTime < audio.duration * 0.25) {
+            audio.playbackRate = Math.min(3, audio.playbackRate + 0.15);
+          }
+          lastTime = audio.currentTime;
+        });
         const volume = Number(volumeControl.value);
         const soundVolume = sound.volumeMultiplier ?? 1;
         audio.volume = volume * soundVolume;
