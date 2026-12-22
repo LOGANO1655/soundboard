@@ -74,7 +74,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v3.7</p>
+    <p class="version">SOUNDBOARD v3.8</p>
   </main>
 
   <script>
@@ -149,13 +149,28 @@
       button.querySelector(".name").textContent = sound.name;
 
       button.addEventListener("click", () => {
+        // Keep Portal Radio and Mega Hamster from overlapping each other.
+        if (sound.name === "Mega Hamster" || sound.name === "Portal Radio") {
+          active.forEach(({ button: otherButton, audio: otherAudio, sound: otherSound }, otherKey) => {
+            const isConflictingPair =
+              (sound.name === "Mega Hamster" && otherSound?.name === "Portal Radio") ||
+              (sound.name === "Portal Radio" && otherSound?.name === "Mega Hamster");
+            if (isConflictingPair) {
+              otherAudio.pause();
+              otherAudio.currentTime = 0;
+              otherButton.classList.remove("playing");
+              active.delete(otherKey);
+            }
+          });
+        }
+
         const audio = new Audio(sound.file);
         audio.loop = loopEnabled || (sound.loop ?? false);
         const volume = Number(volumeControl.value);
         const soundVolume = sound.volumeMultiplier ?? 1;
         audio.volume = volume * soundVolume;
         button.classList.add("playing");
-        active.set(audio, { button, soundVolume, audio });
+        active.set(audio, { button, soundVolume, audio, sound });
         audio.addEventListener("ended", () => {
           button.classList.remove("playing");
           active.delete(audio);
