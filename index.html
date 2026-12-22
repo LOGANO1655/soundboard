@@ -40,6 +40,9 @@
     .loop-toggle[aria-pressed="true"] {
       background: #166534; border-color: #4ade80;
     }
+    .auto-controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; color:#dbeafe; }
+    .auto-toggle { background:#334155; border:1px solid #64748b; border-radius:10px; padding:11px 16px; font-weight:700; }
+    .auto-toggle[aria-pressed="true"] { background:#7c2d12; border-color:#fb923c; }
     .grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 15px;
@@ -66,15 +69,17 @@
 
     <section class="toolbar" aria-label="Sound controls">
       <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.75"></label>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <button class="loop-toggle" id="loopToggle" type="button" aria-pressed="false">↻ LOOP: OFF</button>
+        <button class="auto-toggle" id="autoToggle" type="button" aria-pressed="false">⚡ AUTO: OFF</button>
+        <label class="auto-controls">Plays/sec <input id="autoRate" type="range" min="1" max="20" step="1" value="5"><span id="autoRateValue">5</span></label>
         <button class="stop" id="stopAll" type="button">■ STOP ALL</button>
       </div>
     </section>
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v4.2</p>
+    <p class="version">SOUNDBOARD v4.3</p>
   </main>
 
   <script>
@@ -131,6 +136,28 @@
     const volumeControl = document.getElementById("volume");
     const active = new Map();
     let loopEnabled = false;
+    let autoPlayEnabled = false;
+    const autoTimers = new Map();
+    const autoToggle = document.getElementById("autoToggle");
+    const autoRate = document.getElementById("autoRate");
+    const autoRateValue = document.getElementById("autoRateValue");
+    autoToggle.addEventListener("click", () => {
+      autoPlayEnabled = !autoPlayEnabled;
+      autoToggle.textContent = autoPlayEnabled ? "⚡ AUTO: ON" : "⚡ AUTO: OFF";
+      autoToggle.setAttribute("aria-pressed", String(autoPlayEnabled));
+    });
+    autoRate.addEventListener("input", () => {
+      autoRateValue.textContent = autoRate.value;
+      const interval = 1000 / Number(autoRate.value);
+      autoTimers.forEach((timer, button) => {
+        clearInterval(timer);
+        const entry = Array.from(active.values()).find(item => item.button === button);
+        if (entry) autoTimers.set(button, setInterval(() => {
+          entry.audio.currentTime = 0;
+          if (entry.audio.paused) entry.audio.play().catch(() => {});
+        }, interval));
+      });
+    });
 
     const loopToggle = document.getElementById("loopToggle");
     loopToggle.addEventListener("click", () => {
@@ -162,8 +189,18 @@
         audio.volume = volume * soundVolume;
         button.classList.add("playing");
         active.set(audio, { button, soundVolume, audio, sound });
+        if (autoPlayEnabled) {
+          const timer = setInterval(() => {
+            audio.currentTime = 0;
+            if (audio.paused) audio.play().catch(() => {});
+          }, 1000 / Number(autoRate.value));
+          autoTimers.set(button, timer);
+        }
         audio.addEventListener("ended", () => {
-          if (loopEnabled || sound.loop) {
+          if (autoPlayEnabled && autoTimers.has(button)) {
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+          } else if (loopEnabled || sound.loop) {
             // Double the speed after every loop, up to 100x.
             // The Car sound keeps its normal 1x speed.
             if (sound.speedUpOnLoop !== false) {
@@ -177,6 +214,9 @@
           } else {
             button.classList.remove("playing");
             active.delete(audio);
+            const timer = autoTimers.get(button);
+            if (timer) clearInterval(timer);
+            autoTimers.delete(button);
           }
         });
         audio.addEventListener("error", () => {
@@ -226,6 +266,8 @@
         audio.currentTime = 0;
         button.classList.remove("playing");
       });
+      autoTimers.forEach(timer => clearInterval(timer));
+      autoTimers.clear();
       active.clear();
     });
   </script>
