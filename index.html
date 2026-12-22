@@ -79,7 +79,7 @@
 
     <section class="grid" id="soundGrid" aria-label="Sounds"></section>
     <p class="hint">More sounds coming soon.</p>
-    <p class="version">SOUNDBOARD v4.3</p>
+    <p class="version">SOUNDBOARD v4.4</p>
   </main>
 
   <script>
@@ -141,22 +141,77 @@
     const autoToggle = document.getElementById("autoToggle");
     const autoRate = document.getElementById("autoRate");
     const autoRateValue = document.getElementById("autoRateValue");
+
+    function playSound(sound, button) {
+      // Cap simultaneous voices to keep the browser responsive.
+      if (Array.from(active.values()).filter(item => item.button === button).length >= 80) return;
+      const audio = new Audio(sound.file);
+      audio.loop = false;
+      audio.playbackRate = 1;
+      const soundVolume = sound.volumeMultiplier ?? 1;
+      audio.volume = Number(volumeControl.value) * soundVolume;
+      button.classList.add("playing");
+      active.set(audio, { button, soundVolume, audio, sound });
+
+      audio.addEventListener("ended", () => {
+        if (loopEnabled || sound.loop) {
+          if (sound.speedUpOnLoop !== false) audio.playbackRate = Math.min(100, audio.playbackRate * 2);
+          audio.currentTime = 0;
+          audio.play().catch(() => {
+            active.delete(audio);
+            if (!Array.from(active.values()).some(item => item.button === button)) button.classList.remove("playing");
+          });
+        } else {
+          active.delete(audio);
+          if (!Array.from(active.values()).some(item => item.button === button)) button.classList.remove("playing");
+        }
+      });
+      audio.addEventListener("error", () => {
+        active.delete(audio);
+        if (!Array.from(active.values()).some(item => item.button === button)) button.classList.remove("playing");
+      }, { once: true });
+
+      const startPlayback = async () => {
+        if (sound.file === "Tocatt and fugue pt. 1.mp3") {
+          if (audio.readyState < 1) {
+            await new Promise(resolve => {
+              audio.addEventListener("loadedmetadata", resolve, { once: true });
+              audio.addEventListener("error", resolve, { once: true });
+            });
+          }
+          const skipTo = await findFirstAudibleTime(sound.file);
+          if (Number.isFinite(skipTo) && skipTo > 0 && skipTo < audio.duration) audio.currentTime = skipTo;
+        }
+        audio.play().catch(() => {
+          active.delete(audio);
+          if (!Array.from(active.values()).some(item => item.button === button)) button.classList.remove("playing");
+        });
+      };
+      startPlayback();
+    }
+
+    function stopAutoForButton(button) {
+      const entry = autoTimers.get(button);
+      if (entry) clearInterval(entry.timer);
+      autoTimers.delete(button);
+    }
+
+    function startAutoForSound(sound, button) {
+      stopAutoForButton(button);
+      const timer = setInterval(() => playSound(sound, button), 1000 / Number(autoRate.value));
+      autoTimers.set(button, { timer, sound });
+    }
+
     autoToggle.addEventListener("click", () => {
       autoPlayEnabled = !autoPlayEnabled;
       autoToggle.textContent = autoPlayEnabled ? "⚡ AUTO: ON" : "⚡ AUTO: OFF";
       autoToggle.setAttribute("aria-pressed", String(autoPlayEnabled));
+      if (!autoPlayEnabled) Array.from(autoTimers.keys()).forEach(stopAutoForButton);
     });
+
     autoRate.addEventListener("input", () => {
       autoRateValue.textContent = autoRate.value;
-      const interval = 1000 / Number(autoRate.value);
-      autoTimers.forEach((timer, button) => {
-        clearInterval(timer);
-        const entry = Array.from(active.values()).find(item => item.button === button);
-        if (entry) autoTimers.set(button, setInterval(() => {
-          entry.audio.currentTime = 0;
-          if (entry.audio.paused) entry.audio.play().catch(() => {});
-        }, interval));
-      });
+      autoTimers.forEach((entry, button) => startAutoForSound(entry.sound, button));
     });
 
     const loopToggle = document.getElementById("loopToggle");
@@ -180,74 +235,18 @@
       button.querySelector(".name").textContent = sound.name;
 
       button.addEventListener("click", () => {
-        const audio = new Audio(sound.file);
-        // Manual looping lets the speed increase after every complete play.
-        audio.loop = false;
-        audio.playbackRate = 1;
-        const volume = Number(volumeControl.value);
-        const soundVolume = sound.volumeMultiplier ?? 1;
-        audio.volume = volume * soundVolume;
-        button.classList.add("playing");
-        active.set(audio, { button, soundVolume, audio, sound });
         if (autoPlayEnabled) {
-          const timer = setInterval(() => {
-            audio.currentTime = 0;
-            if (audio.paused) audio.play().catch(() => {});
-          }, 1000 / Number(autoRate.value));
-          autoTimers.set(button, timer);
+          if (autoTimers.has(button)) {
+            stopAutoForButton(button);
+            if (!Array.from(active.values()).some(item => item.button === button)) button.classList.remove("playing");
+            return;
+          }
+          // Play immediately, then layer a new independent copy at every interval.
+          playSound(sound, button);
+          startAutoForSound(sound, button);
+        } else {
+          playSound(sound, button);
         }
-        audio.addEventListener("ended", () => {
-          if (autoPlayEnabled && autoTimers.has(button)) {
-            audio.currentTime = 0;
-            audio.play().catch(() => {});
-          } else if (loopEnabled || sound.loop) {
-            // Double the speed after every loop, up to 100x.
-            // The Car sound keeps its normal 1x speed.
-            if (sound.speedUpOnLoop !== false) {
-              audio.playbackRate = Math.min(100, audio.playbackRate * 2);
-            }
-            audio.currentTime = 0;
-            audio.play().catch(() => {
-              button.classList.remove("playing");
-              active.delete(audio);
-            });
-          } else {
-            button.classList.remove("playing");
-            active.delete(audio);
-            const timer = autoTimers.get(button);
-            if (timer) clearInterval(timer);
-            autoTimers.delete(button);
-          }
-        });
-        audio.addEventListener("error", () => {
-          button.classList.remove("playing");
-          active.delete(audio);
-          alert("Couldn't play " + sound.file + ". Check that the audio file is in the repository.");
-        }, { once: true });
-        const startPlayback = async () => {
-          if (sound.file === "Tocatt and fugue pt. 1.mp3") {
-            // Wait until the browser knows the track duration before seeking.
-            if (audio.readyState < 1) {
-              await new Promise((resolve) => {
-                audio.addEventListener("loadedmetadata", resolve, { once: true });
-                audio.addEventListener("error", resolve, { once: true });
-              });
-            }
-            const skipTo = await findFirstAudibleTime(sound.file);
-            if (Number.isFinite(skipTo) && skipTo > 0 && skipTo < audio.duration) {
-              audio.currentTime = skipTo;
-            }
-          }
-          audio.play().catch(() => {
-            button.classList.remove("playing");
-            active.delete(audio);
-          });
-        };
-        startPlayback();
-        /* audio.play().catch(() => {
-          button.classList.remove("playing");
-          active.delete(audio);
-        }); */
       });
 
       grid.appendChild(button);
@@ -266,8 +265,7 @@
         audio.currentTime = 0;
         button.classList.remove("playing");
       });
-      autoTimers.forEach(timer => clearInterval(timer));
-      autoTimers.clear();
+      Array.from(autoTimers.keys()).forEach(stopAutoForButton);
       active.clear();
     });
   </script>
